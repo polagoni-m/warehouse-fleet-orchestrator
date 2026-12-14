@@ -179,4 +179,62 @@ MAPFResult cbs(const Grid& g, const std::vector<int>& starts, const std::vector<
   return res;
 }
 
+MAPFResult prioritized(const Grid& g, const std::vector<int>& starts, const std::vector<int>& goals,
+                       double timeLimitSec, uint64_t seed) {
+  const double t0 = nowSeconds();
+  const double deadline = t0 + timeLimitSec;
+  validateInstance(g, starts, goals);
+  MAPFResult res;
+  const size_t n = starts.size();
+  std::vector<std::vector<int>> h(n);
+  for (size_t i = 0; i < n; ++i) {
+    h[i] = g.bfs(goals[i]);
+    if (h[i][static_cast<size_t>(starts[i])] >= kInf) {
+      res.status = "infeasible";
+      finalize(res, t0);
+      return res;
+    }
+  }
+  // First order: longest distance first (a common heuristic); then random restarts.
+  std::vector<int> order(n);
+  for (size_t i = 0; i < n; ++i) order[i] = static_cast<int>(i);
+  std::sort(order.begin(), order.end(), [&](int a, int b) {
+    return h[static_cast<size_t>(a)][static_cast<size_t>(starts[static_cast<size_t>(a)])] >
+           h[static_cast<size_t>(b)][static_cast<size_t>(starts[static_cast<size_t>(b)])];
+  });
+  std::mt19937_64 rng(seed);
+  while (nowSeconds() < deadline) {
+    ++res.highLevelExpanded;  // number of orderings tried
+    ConstraintTable ct(g.size());
+    std::vector<Path> paths(n);
+    bool ok = true;
+    for (int a : order) {
+      AStarStats st;
+      Path p = spaceTimeAStar(g, starts[static_cast<size_t>(a)], goals[static_cast<size_t>(a)], ct,
+                              h[static_cast<size_t>(a)], nullptr, deadline, &st);
+      res.lowLevelExpanded += st.expanded;
+      if (p.empty()) {
+        ok = false;
+        break;
+      }
+      for (size_t t = 0; t < p.size(); ++t) {
+        ct.addVertex(p[t], static_cast<int>(t));
+        if (t > 0 && p[t] != p[t - 1]) ct.addEdge(p[t], p[t - 1], static_cast<int>(t));
+      }
+      ct.addPermanent(p.back(), static_cast<int>(p.size()) - 1);
+      paths[static_cast<size_t>(a)] = std::move(p);
+    }
+    if (ok) {
+      res.success = true;
+      res.status = "solved";
+      res.paths = std::move(paths);
+      break;
+    }
+    std::shuffle(order.begin(), order.end(), rng);
+  }
+  if (res.status.empty()) res.status = "timeout";
+  finalize(res, t0);
+  return res;
+}
+
 }  // namespace wfo

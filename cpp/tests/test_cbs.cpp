@@ -76,6 +76,23 @@ TEST(CBS, OptimalAgainstBruteForceOnRandomSmallInstances) {
   EXPECT_GE(compared, 40);
 }
 
+TEST(Prioritized, ProducesConflictFreePlansOnWarehouse) {
+  const Warehouse wh = makeWarehouse(WarehouseParams{});
+  std::mt19937 rng(3);
+  auto cells = wh.grid.freeCells();
+  std::shuffle(cells.begin(), cells.end(), rng);
+  std::vector<int> starts(cells.begin(), cells.begin() + 40);
+  std::shuffle(cells.begin(), cells.end(), rng);
+  std::vector<int> goals(cells.begin(), cells.begin() + 40);
+  const MAPFResult r = prioritized(wh.grid, starts, goals, 10.0, 1);
+  ASSERT_TRUE(r.success) << r.status;
+  EXPECT_TRUE(findConflicts(wh.grid, r.paths).empty());
+  for (size_t i = 0; i < starts.size(); ++i) {
+    EXPECT_EQ(r.paths[i].front(), starts[i]);
+    EXPECT_EQ(r.paths[i].back(), goals[i]);
+  }
+}
+
 TEST(CBS, SolvesModerateWarehouseInstance) {
   const Warehouse wh = makeWarehouse(WarehouseParams{});
   std::mt19937 rng(11);
