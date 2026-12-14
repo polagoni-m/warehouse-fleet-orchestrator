@@ -68,3 +68,59 @@ TEST(Conflicts, SumOfCostsIgnoresTrailingWaits) {
   EXPECT_EQ(makespanOf({{0, 1, 2, 2, 2}, {5, 4, 4, 3}}), 3);
 }
 
+namespace {
+// Naive O(n^2 T) reference: pairs of agents with a vertex or swap conflict.
+std::set<std::tuple<int, int, int, int>> naiveConflicts(const std::vector<Path>& paths) {
+  std::set<std::tuple<int, int, int, int>> out;  // (type, a, b, t) with a < b
+  int horizon = 0;
+  for (const auto& p : paths) horizon = std::max(horizon, static_cast<int>(p.size()));
+  const int n = static_cast<int>(paths.size());
+  for (int t = 0; t < horizon; ++t)
+    for (int a = 0; a < n; ++a)
+      for (int b = a + 1; b < n; ++b) {
+        const Path& pa = paths[static_cast<size_t>(a)];
+        const Path& pb = paths[static_cast<size_t>(b)];
+        if (positionAt(pa, t) == positionAt(pb, t)) out.insert({0, a, b, t});
+        if (t > 0 && positionAt(pa, t - 1) == positionAt(pb, t) && positionAt(pb, t - 1) == positionAt(pa, t) &&
+            positionAt(pa, t) != positionAt(pa, t - 1))
+          out.insert({1, a, b, t});
+      }
+  return out;
+}
+}  // namespace
+
+TEST(Conflicts, MatchesNaiveCheckerOnRandomPlans) {
+  // Random walks on an open 4x4 grid; compare the set of (type, pair, time)
+  // conflicts. With three or more agents on one cell the fast checker reports
+  // each newcomer against the first occupant, so compare on two-agent plans
+  // for vertex conflicts and on all pairs for existence.
+  const Grid g = Grid::fromStrings({"....", "....", "....", "...."});
+  std::mt19937 rng(123);
+  for (int trial = 0; trial < 500; ++trial) {
+    const int n = 2 + trial % 3;
+    std::vector<Path> paths(static_cast<size_t>(n));
+    for (auto& p : paths) {
+      std::uniform_int_distribution<int> cell(0, 15);
+      std::uniform_int_distribution<int> len(1, 6);
+      p.push_back(cell(rng));
+      const int L = len(rng);
+      for (int t = 0; t < L; ++t) {
+        auto nb = g.neighbors(p.back());
+        nb.push_back(p.back());
+        std::uniform_int_distribution<size_t> pick(0, nb.size() - 1);
+        p.push_back(nb[pick(rng)]);
+      }
+    }
+    const auto ref = naiveConflicts(paths);
+    const auto fast = findConflicts(g, paths);
+    EXPECT_EQ(ref.empty(), fast.empty()) << "trial " << trial;
+    if (n == 2) {
+      std::set<std::tuple<int, int, int, int>> got;
+      for (const auto& c : fast)
+        got.insert({static_cast<int>(c.type), std::min(c.a1, c.a2), std::max(c.a1, c.a2), c.t});
+      EXPECT_EQ(got, ref) << "trial " << trial;
+    }
+    const auto first = findConflicts(g, paths, true);
+    EXPECT_EQ(first.empty(), ref.empty());
+  }
+}
