@@ -1,0 +1,33 @@
+[project]
+name = "warehouse-fleet-orchestrator"
+version = "0.1.0"
+description = "Multi-robot warehouse fleet orchestration in a grid-world simulation: C++ MAPF core (CBS, prioritized planning, PIBT, LaCAM) with a Python scheduler, monitor and FastAPI service."
+requires-python = ">=3.11"
+dependencies = [
+  "numpy",
+  "scipy",
+  "ortools",
+  "fastapi",
+  "sqlalchemy>=2.0",
+  "pydantic>=2",
+  "uvicorn",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "httpx", "ruff", "pybind11", "matplotlib"]
+postgres = ["psycopg[binary]"]
+
+[tool.pytest.ini_options]
+pythonpath = ["python"]
+testpaths = ["python/tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+src = ["python", "benchmarks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["wfo"]

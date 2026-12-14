@@ -8,6 +8,7 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
 
+option(WFO_BUILD_PYTHON "Build the pybind11 module" ON)
 option(WFO_BUILD_TESTS "Build GoogleTest unit tests" ON)
 option(WFO_WERROR "Treat compiler warnings as errors" OFF)
 
@@ -29,6 +30,14 @@ target_compile_options(wfo_core PRIVATE ${WFO_WARNINGS})
 add_executable(wfo_cli cpp/src/cli.cpp)
 target_link_libraries(wfo_cli PRIVATE wfo_core)
 target_compile_options(wfo_cli PRIVATE ${WFO_WARNINGS})
+
+if(WFO_BUILD_PYTHON)
+  find_package(Python COMPONENTS Interpreter Development.Module REQUIRED)
+  find_package(pybind11 CONFIG REQUIRED)
+  pybind11_add_module(_wfo_core cpp/src/bindings.cpp)
+  target_link_libraries(_wfo_core PRIVATE wfo_core)
+  set_target_properties(_wfo_core PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/python/wfo)
+endif()
 
 if(WFO_BUILD_TESTS)
   enable_testing()

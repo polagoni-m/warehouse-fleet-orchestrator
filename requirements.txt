@@ -1,0 +1,12 @@
+numpy
+scipy
+ortools
+fastapi
+sqlalchemy>=2.0
+pydantic>=2
+uvicorn
+httpx
+pytest
+ruff
+pybind11
+matplotlib
