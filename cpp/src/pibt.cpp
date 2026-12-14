@@ -57,7 +57,14 @@ std::vector<int> PIBT::step(const std::vector<int>& pos, const std::vector<int>&
   touchedNow_.clear();
   touchedNext_.clear();
   for (size_t i = 0; i < n; ++i) {
-    if (occNow_[static_cast<size_t>(pos[i])] != -1) throw std::invalid_argument("two agents share a cell");
+    if (occNow_[static_cast<size_t>(pos[i])] != -1) {
+      // Leave the scratch occupancy clean so that the planner stays usable.
+      for (int v : touchedNow_) occNow_[static_cast<size_t>(v)] = -1;
+      touchedNow_.clear();
+      pos_ = nullptr;
+      goals_ = nullptr;
+      throw std::invalid_argument("two agents share a cell");
+    }
     occNow_[static_cast<size_t>(pos[i])] = static_cast<int>(i);
     touchedNow_.push_back(pos[i]);
   }

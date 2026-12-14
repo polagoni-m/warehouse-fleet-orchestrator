@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <random>
+#include <stdexcept>
 #include <vector>
 
 #include "wfo/mapf.hpp"
@@ -120,4 +121,21 @@ TEST(PIBT, CorridorOrderSwapLivelocks) {
   const MAPFResult r = pibtSolve(g, starts, goals, 500, 0);
   EXPECT_TRUE(findConflicts(g, r.paths).empty());
   EXPECT_FALSE(r.success);
+}
+
+TEST(PIBT, InvalidInputLeavesPlannerUsable) {
+  // A rejected step (two agents on one cell) must not leave stale occupancy
+  // behind: the next valid call has to succeed.
+  const Grid g = Grid::fromStrings({"....."});
+  PIBT pibt(g, 0);
+  EXPECT_THROW(pibt.step({0, 2, 2}, {4, 1, 3}, {}), std::invalid_argument);
+  std::vector<int> pos{0, 2};
+  const std::vector<int> goals{1, 4};
+  for (int t = 0; t < 6; ++t) {
+    const auto next = pibt.step(pos, goals, {});
+    ASSERT_EQ(next.size(), 2U);
+    EXPECT_TRUE(findConflicts(g, {{pos[0], next[0]}, {pos[1], next[1]}}).empty());
+    pos = next;
+  }
+  EXPECT_EQ(pos, goals);
 }
