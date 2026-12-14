@@ -21,6 +21,10 @@ int main(int argc, char** argv) {
   const double limit = argc > 4 ? std::atof(argv[4]) : 10.0;
   const wfo::Warehouse wh = wfo::makeWarehouse(wfo::WarehouseParams{});
   std::vector<int> cells = wh.grid.freeCells();
+  if (n <= 0 || n > static_cast<int>(cells.size())) {
+    std::fprintf(stderr, "agents must be between 1 and %zu\n", cells.size());
+    return 2;
+  }
   std::mt19937 rng(seed);
   std::shuffle(cells.begin(), cells.end(), rng);
   std::vector<int> starts(cells.begin(), cells.begin() + n);

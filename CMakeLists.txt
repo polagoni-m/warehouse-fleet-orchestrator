@@ -52,4 +52,9 @@ if(WFO_BUILD_TESTS)
   target_compile_options(wfo_tests PRIVATE ${WFO_WARNINGS})
   include(GoogleTest)
   gtest_discover_tests(wfo_tests)
+  # wfo_cli must reject agent counts it cannot place instead of reading past the free-cell list.
+  add_test(NAME cli_rejects_too_many_agents COMMAND wfo_cli cbs 5000)
+  add_test(NAME cli_rejects_zero_agents COMMAND wfo_cli cbs 0)
+  set_tests_properties(cli_rejects_too_many_agents cli_rejects_zero_agents PROPERTIES PASS_REGULAR_EXPRESSION
+                                                                                     "agents must be between")
 endif()
