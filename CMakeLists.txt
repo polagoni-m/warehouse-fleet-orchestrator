@@ -17,7 +17,8 @@ if(WFO_WERROR)
 endif()
 
 add_library(wfo_core STATIC
-  cpp/src/grid.cpp)
+  cpp/src/grid.cpp
+  cpp/src/conflicts.cpp)
 target_include_directories(wfo_core PUBLIC cpp/include)
 target_compile_options(wfo_core PRIVATE ${WFO_WARNINGS})
 
@@ -25,7 +26,8 @@ if(WFO_BUILD_TESTS)
   enable_testing()
   find_package(GTest REQUIRED)
   add_executable(wfo_tests
-    cpp/tests/test_grid.cpp)
+    cpp/tests/test_grid.cpp
+    cpp/tests/test_conflicts.cpp)
   target_link_libraries(wfo_tests PRIVATE wfo_core GTest::gtest GTest::gtest_main)
   target_compile_options(wfo_tests PRIVATE ${WFO_WARNINGS})
   include(GoogleTest)
