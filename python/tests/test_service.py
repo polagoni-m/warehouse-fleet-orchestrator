@@ -54,10 +54,26 @@ def test_solve_on_default_warehouse(client):
         {"grid": ["..."], "starts": [[0, 0], [0, 0]], "goals": [[1, 0], [2, 0]]},
         {"grid": ["..."], "starts": [[5, 0]], "goals": [[2, 0]]},
         {"algorithm": "dijkstra", "starts": [[0, 0]], "goals": [[2, 0]]},
+        # seeds go to the C++ core as uint64: out-of-range values must be rejected, not crash (HTTP 500)
+        {"grid": ["..."], "starts": [[0, 0]], "goals": [[2, 0]], "seed": -1},
+        {"grid": ["..."], "starts": [[0, 0]], "goals": [[2, 0]], "seed": 2**70},
+        # request size limits
+        {"grid": ["." * 257], "starts": [[0, 0]], "goals": [[2, 0]]},
+        {"grid": ["."] * 257, "starts": [[0, 0]], "goals": [[0, 2]]},
+        {
+            "grid": ["." * 256] * 4,
+            "starts": [[i % 256, i // 256] for i in range(501)],
+            "goals": [[i % 256, 2 + i // 256] for i in range(501)],
+        },
     ],
 )
 def test_solve_validation(client, body):
     assert client.post("/solve", json=body).status_code == 422
+
+
+@pytest.mark.parametrize("seed", [-1, 2**64])
+def test_run_rejects_out_of_range_seed(client, seed):
+    assert client.post("/runs", json={"robots": 5, "steps": 10, "seed": seed}).status_code == 422
 
 
 def test_runs_crud(client):

@@ -26,6 +26,9 @@ from wfo.service.db import SimRun, SolveRecord, make_engine, make_sessionmaker
 from wfo.sim import SimConfig, Simulation
 
 MAX_SIM_WORK = 400_000  # robots * steps per request
+MAX_GRID_SIDE = 256  # rows and columns of a user-supplied map
+MAX_AGENTS = 500  # agents per /solve request
+MAX_SEED = 2**63 - 1  # seeds are passed to the C++ core as uint64
 
 
 class SolveRequest(BaseModel):
@@ -33,10 +36,10 @@ class SolveRequest(BaseModel):
     grid: list[str] | None = Field(
         default=None, description="Rows of the map ('#' = obstacle). Default: generated warehouse."
     )
-    starts: list[tuple[int, int]] = Field(description="(x, y) per agent")
-    goals: list[tuple[int, int]]
+    starts: list[tuple[int, int]] = Field(max_length=MAX_AGENTS, description="(x, y) per agent")
+    goals: list[tuple[int, int]] = Field(max_length=MAX_AGENTS)
     time_limit_s: float = Field(default=5.0, gt=0, le=60)
-    seed: int = 0
+    seed: int = Field(default=0, ge=0, le=MAX_SEED)
 
     @model_validator(mode="after")
     def _same_length(self) -> SolveRequest:
@@ -44,6 +47,10 @@ class SolveRequest(BaseModel):
             raise ValueError("starts and goals must have the same length")
         if not self.starts:
             raise ValueError("at least one agent is required")
+        if self.grid is not None and (
+            len(self.grid) > MAX_GRID_SIDE or any(len(row) > MAX_GRID_SIDE for row in self.grid)
+        ):
+            raise ValueError(f"grid must be at most {MAX_GRID_SIDE} x {MAX_GRID_SIDE} cells")
         return self
 
 
@@ -62,7 +69,7 @@ class SolveResponse(BaseModel):
 class RunRequest(BaseModel):
     robots: int = Field(default=30, ge=1, le=300)
     steps: int = Field(default=500, ge=1, le=5000)
-    seed: int = 0
+    seed: int = Field(default=0, ge=0, le=MAX_SEED)
     allocator: Literal["hungarian", "ortools", "greedy"] = "hungarian"
     arrival_rate: float = Field(default=0.0, ge=0, le=10)
     backlog: int = Field(default=0, ge=0, le=1000)
