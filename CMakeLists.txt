@@ -26,6 +26,10 @@ add_library(wfo_core STATIC
 target_include_directories(wfo_core PUBLIC cpp/include)
 target_compile_options(wfo_core PRIVATE ${WFO_WARNINGS})
 
+add_executable(wfo_cli cpp/src/cli.cpp)
+target_link_libraries(wfo_cli PRIVATE wfo_core)
+target_compile_options(wfo_cli PRIVATE ${WFO_WARNINGS})
+
 if(WFO_BUILD_TESTS)
   enable_testing()
   find_package(GTest REQUIRED)
