@@ -1,0 +1,33 @@
+cmake_minimum_required(VERSION 3.16)
+project(warehouse_fleet_orchestrator LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+
+option(WFO_BUILD_TESTS "Build GoogleTest unit tests" ON)
+option(WFO_WERROR "Treat compiler warnings as errors" OFF)
+
+set(WFO_WARNINGS -Wall -Wextra -Wpedantic)
+if(WFO_WERROR)
+  list(APPEND WFO_WARNINGS -Werror)
+endif()
+
+add_library(wfo_core STATIC
+  cpp/src/grid.cpp)
+target_include_directories(wfo_core PUBLIC cpp/include)
+target_compile_options(wfo_core PRIVATE ${WFO_WARNINGS})
+
+if(WFO_BUILD_TESTS)
+  enable_testing()
+  find_package(GTest REQUIRED)
+  add_executable(wfo_tests
+    cpp/tests/test_grid.cpp)
+  target_link_libraries(wfo_tests PRIVATE wfo_core GTest::gtest GTest::gtest_main)
+  target_compile_options(wfo_tests PRIVATE ${WFO_WARNINGS})
+  include(GoogleTest)
+  gtest_discover_tests(wfo_tests)
+endif()
