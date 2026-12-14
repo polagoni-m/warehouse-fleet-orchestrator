@@ -6,9 +6,9 @@ conflict checker) exposed to Python through pybind11, plus a Python layer for ta
 allocation, lifelong scheduling, execution monitoring with fault injection, a
 discrete-time simulator and a small FastAPI + SQLAlchemy service.
 
-Everything runs in simulation on a generated 60 x 29 grid. There is no hardware,
-no robot middleware and no physics: robots occupy one cell and move to a 4-neighbour
-cell (or wait) in each discrete time step.
+Everything runs in simulation on a generated 60 x 29 grid, with no robot middleware
+and no physics: robots occupy one cell and move to a 4-neighbour cell (or wait) in
+each discrete time step.
 
 ## Architecture
 
@@ -19,7 +19,7 @@ cell (or wait) in each discrete time step.
                  |                                                                           |
                  | sim.py        tick loop: faults -> scheduler -> PIBT step -> monitor -> move|
                  | scheduler.py  robot state machine (pickup, drop-off, charging), battery   |
-                 | allocation.py Hungarian (SciPy), OR-Tools assignment, greedy baseline     |
+                 | allocation.py optimal assignment (SciPy), OR-Tools cross-check, greedy    |
                  | monitor.py    stalls / blocked cells, per-step conflict re-check, re-assign|
                  | layout.py     warehouse spec, cached BFS distance oracle                  |
                  +-------------------------------------+-------------------------------------+
@@ -77,12 +77,16 @@ Other details:
   one-shot livelock (two agents that must swap order inside a one-cell corridor).
 * **Conflict checker**: hand-written cases (vertex, swap, following, rotation, goal
   blocking, invalid moves, obstacles) plus a randomized cross-check against a naive
-  O(n^2 T) reference on 500 random plans.
+  O(n^2 T) reference on 500 random plans of 2-4 agents: on every plan both must agree on
+  whether a conflict exists, and on the 2-agent plans the reported (type, agents, time)
+  sets must be identical.
 * **Python**: allocators against brute-force assignment, scheduler state machine and
-  battery handling, fault model determinism, zero violations in simulation with faults,
-  service endpoints against a temporary SQLite file.
+  battery handling, fault model determinism, the monitor detecting injected swap and
+  vertex violations, zero violations in simulation with faults, service endpoints and
+  input validation against a temporary SQLite file.
 
-28 GoogleTest cases and 40 pytest cases; `scripts/ci_local.sh` runs everything.
+29 GoogleTest cases, 2 ctest checks of `wfo_cli` argument handling and 47 pytest cases;
+`scripts/ci_local.sh` runs everything.
 
 ## Results
 
@@ -182,6 +186,10 @@ Reading the numbers:
   lower-quality solutions at high density; this implementation is the original LaCAM
   without the later LaCAM* refinements, and it timed out on half of the 200-agent
   instances.
+* Every CBS and LaCAM failure in this benchmark is a 10 s timeout (PIBT failures hit the
+  3000-step cap), so the CBS and LaCAM success rates near their limits depend on machine
+  speed and load: a rerun can solve a different number of those instances. The instances,
+  the PIBT outcomes and the costs of a given solved instance are fixed by the seeds.
 
 ### Lifelong operation (PIBT, 2000 steps, 3 seeds)
 
@@ -220,8 +228,9 @@ Poisson arrivals at 0.5 tasks/step:
 | hungarian | 100 | 0.482 ± 0.016 | 90.4 | 153.0 |
 
 Faults (saturated queue, Hungarian; robot stalls with probability 0.002 per robot-step
-for 5-20 steps, an aisle cell blocked with probability 0.05 per step for 20-60 steps;
-event counts are summed over the 3 seeds):
+for 5-20 steps; with probability 0.05 per step a random free cell that is not a pick
+point, station or dock and is not occupied becomes blocked for 20-60 steps, at most 5 at
+a time; event counts are summed over the 3 seeds):
 
 | robots | throughput (tasks/step) | violations | stalls | blocks | reassigned | PIBT ms/step |
 |---:|---:|---:|---:|---:|---:|---:|
@@ -307,7 +316,7 @@ scripts/           build.sh, ci_local.sh
 
 ## Limitations
 
-* **Grid-world simulation only; no real robots.** Unit-time moves on a 4-connected grid,
+* **Grid-world simulation only.** Unit-time moves on a 4-connected grid,
   no kinematics, acceleration, rotation time, localization error or communication delay.
   Execution is perfect apart from the injected stalls and blocked cells, and faults are
   announced to the planner before it plans the step.
@@ -324,4 +333,5 @@ scripts/           build.sh, ci_local.sh
   include some contention noise; each point has 10 instances (one-shot) or 3 seeds
   (lifelong).
 * The service runs simulations synchronously inside the request (bounded to
-  robots x steps <= 400k) and has no authentication.
+  robots x steps <= 400k; `/solve` maps to 256 x 256 cells and 500 agents) and has no
+  authentication.
