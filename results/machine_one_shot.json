@@ -1,0 +1,21 @@
+{
+  "date_utc": "2026-12-14T22:48:40+00:00",
+  "cpu": "AMD Ryzen 5 8645HS w/ Radeon 760M Graphics",
+  "logical_cpus": 12,
+  "benchmark_workers": 4,
+  "os": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "kernel": "6.18.58.1-microsoft-standard-WSL2",
+  "python": "3.12.3",
+  "compiler": "c++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+  "build_type": "Release (-O3 via CMake default flags)",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "ortools": "9.15.6755",
+  "benchmark": "one_shot",
+  "map": "generated warehouse 60x29 (default WarehouseParams), 1100 free cells",
+  "instances_per_point": 10,
+  "time_limit_s": 10.0,
+  "pibt_max_steps": 3000,
+  "seed_rule": "random.Random(100003 * agents + instance); PP/PIBT/LaCAM seed = instance",
+  "wall_s": 112.5
+}

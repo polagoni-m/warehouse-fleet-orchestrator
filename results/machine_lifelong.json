@@ -1,0 +1,24 @@
+{
+  "date_utc": "2026-12-14T22:48:53+00:00",
+  "cpu": "AMD Ryzen 5 8645HS w/ Radeon 760M Graphics",
+  "logical_cpus": 12,
+  "benchmark_workers": 4,
+  "os": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "kernel": "6.18.58.1-microsoft-standard-WSL2",
+  "python": "3.12.3",
+  "compiler": "c++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+  "build_type": "Release (-O3 via CMake default flags)",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "ortools": "9.15.6755",
+  "benchmark": "lifelong",
+  "steps": 2000,
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "service_time_steps": 2,
+  "faults": "stall_prob=0.002 per robot-step (5-20 steps), block_prob=0.05 per step (20-60 steps, max 5)",
+  "wall_s": 12.2
+}
