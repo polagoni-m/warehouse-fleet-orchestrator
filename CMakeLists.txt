@@ -18,7 +18,8 @@ endif()
 
 add_library(wfo_core STATIC
   cpp/src/grid.cpp
-  cpp/src/conflicts.cpp)
+  cpp/src/conflicts.cpp
+  cpp/src/astar.cpp)
 target_include_directories(wfo_core PUBLIC cpp/include)
 target_compile_options(wfo_core PRIVATE ${WFO_WARNINGS})
 
