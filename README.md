@@ -335,3 +335,7 @@ scripts/           build.sh, ci_local.sh
 * The service runs simulations synchronously inside the request (bounded to
   robots x steps <= 400k; `/solve` maps to 256 x 256 cells and 500 agents) and has no
   authentication.
+
+## Docs
+
+- [Design notes](docs/DESIGN_NOTES.md): pipeline, key equations, design choices and where each result comes from.
