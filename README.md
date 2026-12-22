@@ -1,5 +1,9 @@
 # warehouse-fleet-orchestrator
 
+![LaCAM solving a 200-robot grid-world warehouse instance](docs/media/demo.gif)
+
+*Grid-world warehouse simulation (60 x 29 generated layout, no physics): the repo's C++ LaCAM multi-agent path finder solving one random instance with 200 robots (seed 1; solved in 21 s with a 30 s limit, makespan 565, 0 conflicts); paths dumped by a small scratch driver linked against the repo's `wfo_core` sources, long tail sped up. Hollow squares = unreached goals, grey = robot at its goal.*
+
 Multi-robot fleet orchestration for a **grid-world warehouse simulation**: a C++17
 multi-agent path finding (MAPF) core (CBS, prioritized planning, PIBT, LaCAM and a
 conflict checker) exposed to Python through pybind11, plus a Python layer for task
