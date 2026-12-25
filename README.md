@@ -181,13 +181,16 @@ Reading the numbers:
   cardinal-conflict prioritisation, no symmetry reasoning) stops scaling at 30-40 agents
   on this map: one-cell aisles create many equal-cost conflict resolutions.
 * Prioritized planning solved every instance of this benchmark and has the best
-  solution quality after CBS, but its runtime grows fastest among the suboptimal
-  solvers, and it has no completeness guarantee.
-* One-shot PIBT is the fastest but fails more often as density grows: agents that have
+  solution quality after CBS. Its median runtime grows from 3.0 ms at 20 agents to
+  1,478 ms at 200, and it has no completeness guarantee.
+* One-shot PIBT has a median of 3.9 ms or less up to 100 agents, the lowest of the four
+  at 80 and 100, but it fails more often as density grows: agents that have
   to swap order inside a one-cell aisle livelock, so not all agents are at their goals at
   the same time within 3000 steps.
 * LaCAM fixes exactly that failure mode (100 % up to 100 agents) at the cost of longer,
-  lower-quality solutions at high density; this implementation is the original LaCAM
+  lower-quality solutions at high density. Its runtime grows fastest from 100 to 150
+  agents (64 to 750 ms, against 64 to 276 ms for prioritized planning; medians of solved
+  instances only). This implementation is the original LaCAM
   without the later LaCAM* refinements, and it timed out on half of the 200-agent
   instances.
 * Every CBS and LaCAM failure in this benchmark is a 10 s timeout (PIBT failures hit the
@@ -246,14 +249,16 @@ a time; event counts are summed over the 3 seeds):
 
 Reading the numbers:
 
-* Throughput keeps rising up to 200 robots, but throughput per robot falls from 0.0125
+* Without faults, throughput keeps rising up to 200 robots (1.16 tasks/step), but throughput per robot falls from 0.0125
   (10 robots) to 0.0058 (200 robots, Hungarian): congestion in the one-cell aisles and
   at the few pack stations.
-* Optimal assignment beats greedy at every fleet size in the saturated case (for example
-  0.528 vs 0.502 tasks/step at 50 robots). With Poisson arrivals, 25 robots cannot keep
+* Optimal assignment beats greedy on throughput and mean latency at every fleet size in
+  the saturated case (for example 0.528 vs 0.502 tasks/step and 259.5 vs 275.0 steps at
+  50 robots). Greedy has the lower p95 latency (357.7 vs 443.0 steps at 50 robots; all
+  sizes in `results/lifelong_summary.md`). With Poisson arrivals, 25 robots cannot keep
   up with 0.5 tasks/step (the queue and the latency grow); at 100 robots both allocators
   serve the arrival rate and perform the same.
-* With faults injected, throughput at 100 robots drops from 0.854 to 0.791 tasks/step
+* In the separate fault runs (50 to 150 robots), throughput at 100 robots drops from 0.854 to 0.791 tasks/step
   and the monitor recorded 0 conflict violations in every run.
 * PIBT needs well under 1 ms per step for 200 robots in these runs.
 
